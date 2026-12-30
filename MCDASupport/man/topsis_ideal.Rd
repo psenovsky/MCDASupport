@@ -5,13 +5,23 @@
 \title{function to compute ideal and antiedeal solution for TOPSIS and SIR
  (internal use only)}
 \usage{
-topsis_ideal(pm, inferiority = FALSE)
+topsis_ideal(pm, inferiority = FALSE, ideal_fn = NULL, distance_fn = NULL)
 }
 \arguments{
 \item{pm}{normalized performance matrix}
 
 \item{inferiority}{FALSE by defaul to compute ideals as max from pm, TRUE
 will minimize ideal and maximize anitiideal}
+
+\item{ideal_fn}{optional function \code{function(pm, fun)} computing the
+ideal solution with \code{fun} (max or min) applied per criterion. Defaults
+to component-wise max/min over a numeric data frame/matrix. Fuzzy variants
+supply their own implementation (see \link{grey_topsis}).}
+
+\item{distance_fn}{optional function \code{function(pm, ref)} computing the
+crisp distance vector from all alternatives in \code{pm} to reference
+solution \code{ref}. Defaults to Euclidean distance for crisp matrices.
+Fuzzy variants supply their own distance metric.}
 }
 \value{
 Returns list with following structure:

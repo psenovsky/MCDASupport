@@ -48,7 +48,7 @@ rownames(PM) <- c('Investment costs (million EUR)',
                   'Environmental impact (1-7)')
 PM <- t(PM)
 minmax <- 'max'
-w <- c(0.4, 0.4, 0.1, 0.2)
+w <- c(0.4, 0.4, 0.1, 0.1)
 result <- piv$new(PM, w, minmax)
 }
 \author{
@@ -139,7 +139,7 @@ rownames(PM) <- c('Investment costs (million EUR)',
                   'Environmental impact (1-7)')
 PM <- t(PM)
 minmax <- 'max'
-w <- c(0.4, 0.4, 0.1, 0.2)
+w <- c(0.4, 0.4, 0.1, 0.1)
 result <- piv$new(PM, w, minmax)
 }
 \if{html}{\out{</div>}}

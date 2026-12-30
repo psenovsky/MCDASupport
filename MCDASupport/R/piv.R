@@ -96,7 +96,7 @@ piv <- R6Class(
     #'                   'Environmental impact (1-7)')
     #' PM <- t(PM)
     #' minmax <- 'max'
-    #' w <- c(0.4, 0.4, 0.1, 0.2)
+    #' w <- c(0.4, 0.4, 0.1, 0.1)
     #' result <- piv$new(PM, w, minmax)
     initialize = function(pm, w, minmax = "max") {
       t <- topsis$new(pm, w, minmax)

@@ -61,10 +61,10 @@ rownames(PM) <- c('Investment costs (million EUR)',
                   'Environmental impact (1-7)')
 PM <- t(PM)
 minmax <- 'max'
-w <- c(0.4, 0.4, 0.1, 0.2)
+w <- c(0.4, 0.4, 0.1, 0.1)
 result <- topsis$new(PM, w, minmax)
 # G-TOPSIS variant with Gaussian normalization
-result_g <- topsis$new(PM, w, minmax)
+result_g <- topsis$new(PM, w, minmax, method = "gaussian")
 }
 \references{
 ALAOUI, Mohamed El. Fuzzy TOPSIS: Logic, Approaches, and Case Studies. Boca
@@ -164,11 +164,6 @@ criterion has to be minimized (maximized). Default value: max}
 \item{\code{method}}{to switch for normalization step, allows values of "classic" for
 classical TOPSIS vector normalization, or "gaussian" for
 Gaussian-TOPSIS normalization}
-
-\item{\code{gaussian}}{logical switch of the normalization approach. FALSE
-(default) uses classical vector normalization, TRUE uses the Gaussian
-cumulative normal distribution normalization of G-TOPSIS, with mean and
-standard deviation estimated per criterion from \code{pm}.}
 }
 \if{html}{\out{</div>}}
 }
@@ -194,10 +189,10 @@ rownames(PM) <- c('Investment costs (million EUR)',
                   'Environmental impact (1-7)')
 PM <- t(PM)
 minmax <- 'max'
-w <- c(0.4, 0.4, 0.1, 0.2)
+w <- c(0.4, 0.4, 0.1, 0.1)
 result <- topsis$new(PM, w, minmax)
 # G-TOPSIS variant with Gaussian normalization
-result_g <- topsis$new(PM, w, minmax)
+result_g <- topsis$new(PM, w, minmax, method = "gaussian")
 }
 \if{html}{\out{</div>}}
 

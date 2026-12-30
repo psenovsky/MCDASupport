@@ -1,3 +1,10 @@
+# MCDASupport v0.41 (Release date: TBD)
+
+new methods:
+* added support for G-TOPSIS (Gaussian-TOPSIS) via switch in TOPSIS class
+* refactored TOPSIS to better support implementation of fuzzy variants of TOPSIS
+* implemented Grey-TOPSIS with interval based fuzzy numbers
+
 # MCDASupport v0.40 (Release date: 2026-10-16)
 
 new methods:

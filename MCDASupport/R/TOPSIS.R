@@ -125,11 +125,6 @@ topsis <- R6Class("topsis",
     #' @param method to switch for normalization step, allows values of "classic" for
     #'  classical TOPSIS vector normalization, or "gaussian" for
     #'  Gaussian-TOPSIS normalization
-    #' @param gaussian logical switch of the normalization approach. FALSE
-    #'  (default) uses classical vector normalization, TRUE uses the Gaussian
-    #'  cumulative normal distribution normalization of G-TOPSIS, with mean and
-    #'  standard deviation estimated per criterion from \code{pm}.
-    #'
     #' @return
     #' Instance of topsis class uncluding inputs and model results in class's
     #'  properties
@@ -151,10 +146,10 @@ topsis <- R6Class("topsis",
     #'                   'Environmental impact (1-7)')
     #' PM <- t(PM)
     #' minmax <- 'max'
-    #' w <- c(0.4, 0.4, 0.1, 0.2)
+    #' w <- c(0.4, 0.4, 0.1, 0.1)
     #' result <- topsis$new(PM, w, minmax)
     #' # G-TOPSIS variant with Gaussian normalization
-    #' result_g <- topsis$new(PM, w, minmax)
+    #' result_g <- topsis$new(PM, w, minmax, method = "gaussian")
     initialize = function(pm, w, minmax = "max", method = "classic") {
       ## check validity of the objects manipulated by the current function
       validation$validate_pm(pm)
@@ -166,6 +161,7 @@ topsis <- R6Class("topsis",
       if (!(is.vector(w, mode = "numeric"))) {
         stop("criteria weights should be a vector")
       }
+      validation$validate_w_sum_eq_1(w)
       methods <- c("classic", "gaussian")
       if(!(method %in% methods)) {
         stop("unrecognized method for TOPSIS computation, only classic or gaussian allowed.")
@@ -216,31 +212,23 @@ topsis <- R6Class("topsis",
       rownames(r) <- alt
 
       # Step 2. Calculation of the Weighted Normalized Decision Matrix (v)
-      v <- sweep(r, MARGIN = 2, self$w, `*`)
-      colnames(v) <- cri
-      rownames(v) <- alt
+      v <- topsis_weight_pm(r, self$w)
       v <- as.data.frame(v)
 
       # steps 3 - 5 in topsis_ideal
       top_i <- topsis_ideal(v)
-      #Step 6. order by C
-      ordered_c <- sort(top_i$closenes, decreasing = TRUE)
+      # Step 6. order by C and assemble result
+      fin <- topsis_result(top_i$d_ideal, top_i$d_anti)
 
-      self$closeness_ord <- ordered_c
+      self$closeness <- fin$closeness
+      self$closeness_ord <- fin$closeness_ord
       self$normPM <- r
       self$weightPM <- v
       self$A_ideal <- top_i$a_ideal
       self$A_anti <- top_i$a_anti
       self$D_ideal <- top_i$d_ideal
       self$D_anti <- top_i$d_anti
-      self$result <- data.frame(
-        top_i$d_ideal,
-        top_i$d_anti,
-        top_i$closenes,
-        rank(-top_i$closenes, , ties = "max")
-      )
-      colnames(self$result) <- c("ideal", "anti-ideal", "closeness", "rank")
-      rownames(self$result) <- alt
+      self$result <- fin$result
     },
 
     #' @description

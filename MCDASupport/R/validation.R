@@ -274,6 +274,60 @@ validation_env$validate_pm <- function(pm) {
   }
 }
 
+#' Validate performance matrix specified using grey (interval) numbers
+#'
+#' @description
+#' Grey performance matrix is a numeric 3D array of dimension
+#'  \code{alternatives x criteria x 2}, where the third dimension stores the
+#'  lower and upper bound of each interval (\code{l <= r}). At least two
+#'  alternatives and two criteria are required, and both dimensions must be
+#'  named. If \code{minmax} is supplied, all bounds of minimized (cost)
+#'  criteria must be strictly positive, because their normalization takes the
+#'  reciprocal of the interval.
+#'
+#' @name validation$validate_pm_grey
+#' @param pm grey performance matrix (3D numeric array)
+#' @param minmax optional criteria direction vector ("min" or "max")
+#'
+#' @examples
+#' pm <- array(c(2, 5, 3, 6, 4, 7, 4, 8, 5, 9, 6, 10),
+#'             dim = c(2, 3, 2),
+#'             dimnames = list(c("A1", "A2"), c("C1", "C2", "C3"),
+#'                             c("l", "r")))
+#' validation$validate_pm_grey(pm)
+validation_env$validate_pm_grey <- function(pm, minmax = NULL) {
+  if (!is.array(pm) || length(dim(pm)) != 3 || dim(pm)[3] != 2) {
+    stop("Grey performance matrix must be a 3D numeric array of dimension (alternatives x criteria x 2)")
+  }
+  if (dim(pm)[1] < 2 || dim(pm)[2] < 2) {
+    stop("less than 2 criteria or 2 alternatives")
+  }
+  if (!is.numeric(pm) || any(!is.finite(pm))) {
+    stop("Only finite numeric values in grey performance matrix expected")
+  }
+  dn <- dimnames(pm)
+  if (is.null(dn) || is.null(dn[[1]]) || is.null(dn[[2]])) {
+    stop("Grey performance matrix must have named alternatives (rows) and criteria (columns)")
+  }
+  if (any(pm[, , 1] > pm[, , 2])) {
+    stop("Lower bound of a grey number must not exceed its upper bound")
+  }
+  if (!is.null(minmax)) {
+    minmax <- util_prepare_minmaxcriteria(dim(pm)[2], minmax)
+    cost <- which(minmax == "min")
+    if (length(cost) > 0) {
+      bad <- which(pm[, cost, 1, drop = FALSE] <= 0, arr.ind = TRUE)
+      if (nrow(bad) > 0) {
+        i <- bad[1, 1]
+        j <- cost[bad[1, 2]]
+        stop(paste0("Cost criterion '", dn[[2]][j], "', alternative '",
+                    dn[[1]][i], "' has non-positive lower bound (",
+                    pm[i, j, 1], "). Reciprocal normalization requires strictly positive intervals"))
+      }
+    }
+  }
+}
+
 #' Validate consistency of performance matrix specified using fuzzy numbers
 #'
 #' @name validation$validate_pm_fuzzy
