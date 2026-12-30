@@ -20,6 +20,22 @@
 #'  interval of 0-1, the closer the value is to 1, the closer it is to ideal
 #'  variant.
 #'
+#' The Gaussian variant (G-TOPSIS) replaces the vector normalization of the
+#'  decision matrix with the cumulative normal distribution function
+#'
+#' \mjsdeqn{n_{ij} = \phi(q_{ij}) = \int_{-\infty}^{x_{ij}} e^{-(x - \mu)^2/2\sigma^2} dx}
+#'
+#' which scales all values of the decision matrix into the range 0-1. Unlike
+#'  vector normalization, this approach is independent of the absolute scale of
+#'  the criteria and thus helps to avoid rank reversal. The parameters
+#'  \mjseqn{\mu_j} and \mjseqn{\sigma_j} of the normal distribution are
+#'  estimated separately for each criterion from the corresponding column of
+#'  the performance matrix, so criteria expressed in different units are
+#'  normalized independently. The variant is enabled with
+#'  \code{gaussian = TRUE} in the constructor. All remaining steps (weighting,
+#'  ideal solutions, distances and closeness) are identical to the classical
+#'  method.
+#'
 #' @references
 #' ALAOUI, Mohamed El. Fuzzy TOPSIS: Logic, Approaches, and Case Studies. Boca
 #'  Raton: CRC Press, 2021. 216 s. ISBN 978-0-367-76748-8.
@@ -28,9 +44,13 @@
 #'  Methods, Examples and Python Implementations. Springer, 173 p., ISBN
 #'  978-3-319-91648-4.
 #'
+#' Tiwari, Rajesh Kumar, Kumar, Rakesh. G-TOPSIS: a cloud service selection
+#'  framework using Gaussian TOPSIS for rank reversal problem. The Journal of
+#'  Supercomputing, 2021, vol. 77, p. 523-562.
+#'
 #' @author Pavel Šenovský \email{pavel.senovsky@vsb.cz}
 #'
-#' @keywords TOPSIS
+#' @keywords TOPSIS, G-TOPSIS
 topsis <- R6Class("topsis",
   public = list(
 
@@ -47,6 +67,19 @@ topsis <- R6Class("topsis",
 
     #' @field minmax direction (max or min) of criteria optimization
     minmax = NULL,
+
+    #' @field method switch for normalization step, allows values of "classic" for
+    #'  classical TOPSIS vector normalization, or "gaussian" for
+    #'  Gaussian-TOPSIS normalization
+    method = "classic",
+
+    #' @field mu vector of per-criterion means of the normal distribution used
+    #'  by G-TOPSIS normalization (NULL for classical TOPSIS)
+    mu = NULL,
+
+    #' @field sigma vector of per-criterion standard deviations of the normal
+    #'  distribution used by G-TOPSIS normalization (NULL for classical TOPSIS)
+    sigma = NULL,
 
     #' @field closeness closeness measure (C) of the alternatives
     closeness = NULL,
@@ -89,6 +122,13 @@ topsis <- R6Class("topsis",
     #' @param minmax criteria MinMax Vector containing the preference direction
     #'  on each of the criteria. "min" (resp."max") indicates that the
     #'  criterion has to be minimized (maximized). Default value: max
+    #' @param method to switch for normalization step, allows values of "classic" for
+    #'  classical TOPSIS vector normalization, or "gaussian" for
+    #'  Gaussian-TOPSIS normalization
+    #' @param gaussian logical switch of the normalization approach. FALSE
+    #'  (default) uses classical vector normalization, TRUE uses the Gaussian
+    #'  cumulative normal distribution normalization of G-TOPSIS, with mean and
+    #'  standard deviation estimated per criterion from \code{pm}.
     #'
     #' @return
     #' Instance of topsis class uncluding inputs and model results in class's
@@ -113,22 +153,28 @@ topsis <- R6Class("topsis",
     #' minmax <- 'max'
     #' w <- c(0.4, 0.4, 0.1, 0.2)
     #' result <- topsis$new(PM, w, minmax)
-    initialize = function(pm, w, minmax = "max") {
+    #' # G-TOPSIS variant with Gaussian normalization
+    #' result_g <- topsis$new(PM, w, minmax)
+    initialize = function(pm, w, minmax = "max", method = "classic") {
       ## check validity of the objects manipulated by the current function
       validation$validate_pm(pm)
       ncri <- ncol(pm)
       self$pm_orig <- pm
       # validate minmax and invert scales if neccessary
       self$pm <- util_pm_minmax(pm, minmax)
-      self$pm <- as.data.frame(pm)
       validation$validate_scalar_same(length(w), ncri, "No. of criteria in weight vestor and performance matrix")
       if (!(is.vector(w, mode = "numeric"))) {
         stop("criteria weights should be a vector")
+      }
+      methods <- c("classic", "gaussian")
+      if(!(method %in% methods)) {
+        stop("unrecognized method for TOPSIS computation, only classic or gaussian allowed.")
       }
       ## End of checking the validity of the "inputs"
 
       self$w <- w
       self$minmax <- minmax
+      self$method <- method
       self$compute()
       self
     },
@@ -146,7 +192,26 @@ topsis <- R6Class("topsis",
       cri  <- colnames(self$pm)
 
       #Step 1. Normalization of the Decision Matrix (r) (validated)
-      r <- sapply(1:ncri, function(j) self$pm[, j] / sqrt(sum(self$pm[, j] * self$pm[, j])))
+      if (self$method == "gaussian") {
+        # G-TOPSIS: scale values to 0-1 using cumulative normal distribution
+        # with mean and standard deviation estimated for each criterion
+        self$mu <- sapply(1:ncri, function(j) mean(self$pm[, j]))
+        self$sigma <- sapply(1:ncri, function(j) stats::sd(self$pm[, j]))
+        names(self$mu) <- cri
+        names(self$sigma) <- cri
+        r <- sapply(1:ncri, function(j) {
+          if (is.na(self$sigma[j]) || self$sigma[j] == 0) {
+            # constant criterion: all values equal the mean
+            return(rep(0.5, nrow(self$pm)))
+          }
+          stats::pnorm(self$pm[, j], mean = self$mu[j], sd = self$sigma[j])
+        })
+      } else {
+        # classical TOPSIS
+        self$mu <- NULL
+        self$sigma <- NULL
+        r <- sapply(1:ncri, function(j) self$pm[, j] / sqrt(sum(self$pm[, j] * self$pm[, j])))
+      }
       colnames(r) <- cri
       rownames(r) <- alt
 
@@ -182,7 +247,8 @@ topsis <- R6Class("topsis",
     #' Creates summary for TOPSIS model and sends it to console.
     summary = function() {
       nalt <- nrow(self$pm)
-      cat(paste0("TOPSIS\nprocessed ", nalt, " alternatives in ",
+      cat(paste0(ifelse(self$method == "gaussian", "G-TOPSIS", "TOPSIS"),
+                 "\nprocessed ", nalt, " alternatives in ",
                  length(self$w), " criteria\n\nResult\n"))
       print(self$result, pretty = TRUE)
     }

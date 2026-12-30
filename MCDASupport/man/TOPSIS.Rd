@@ -22,6 +22,22 @@ In step 4 distance to ideal \mjseqn{D^*} and anti-ideal variant \mjseqn{D^-}
 Criterium C is then directly usable to rank alternatives. C is always in
  interval of 0-1, the closer the value is to 1, the closer it is to ideal
  variant.
+
+The Gaussian variant (G-TOPSIS) replaces the vector normalization of the
+ decision matrix with the cumulative normal distribution function
+
+\mjsdeqn{n_{ij} = \phi(q_{ij}) = \int_{-\infty}^{x_{ij}} e^{-(x - \mu)^2/2\sigma^2} dx}
+
+which scales all values of the decision matrix into the range 0-1. Unlike
+ vector normalization, this approach is independent of the absolute scale of
+ the criteria and thus helps to avoid rank reversal. The parameters
+ \mjseqn{\mu_j} and \mjseqn{\sigma_j} of the normal distribution are
+ estimated separately for each criterion from the corresponding column of
+ the performance matrix, so criteria expressed in different units are
+ normalized independently. The variant is enabled with
+ \code{gaussian = TRUE} in the constructor. All remaining steps (weighting,
+ ideal solutions, distances and closeness) are identical to the classical
+ method.
 }
 \examples{
 
@@ -47,6 +63,8 @@ PM <- t(PM)
 minmax <- 'max'
 w <- c(0.4, 0.4, 0.1, 0.2)
 result <- topsis$new(PM, w, minmax)
+# G-TOPSIS variant with Gaussian normalization
+result_g <- topsis$new(PM, w, minmax)
 }
 \references{
 ALAOUI, Mohamed El. Fuzzy TOPSIS: Logic, Approaches, and Case Studies. Boca
@@ -55,11 +73,16 @@ ALAOUI, Mohamed El. Fuzzy TOPSIS: Logic, Approaches, and Case Studies. Boca
 Papathanasiou, Jason, Ploskas, Nikolaos. Multiple Criteria Decision Aid
  Methods, Examples and Python Implementations. Springer, 173 p., ISBN
  978-3-319-91648-4.
+
+Tiwari, Rajesh Kumar, Kumar, Rakesh. G-TOPSIS: a cloud service selection
+ framework using Gaussian TOPSIS for rank reversal problem. The Journal of
+ Supercomputing, 2021, vol. 77, p. 523-562.
 }
 \author{
 Pavel Šenovský \email{pavel.senovsky@vsb.cz}
 }
-\keyword{TOPSIS}
+\keyword{G-TOPSIS}
+\keyword{TOPSIS,}
 \section{Public fields}{
 \if{html}{\out{<div class="r6-fields">}}
 \describe{
@@ -72,6 +95,16 @@ are maximized)}
 \item{\code{w}}{vector of weights}
 
 \item{\code{minmax}}{direction (max or min) of criteria optimization}
+
+\item{\code{method}}{switch for normalization step, allows values of "classic" for
+classical TOPSIS vector normalization, or "gaussian" for
+Gaussian-TOPSIS normalization}
+
+\item{\code{mu}}{vector of per-criterion means of the normal distribution used
+by G-TOPSIS normalization (NULL for classical TOPSIS)}
+
+\item{\code{sigma}}{vector of per-criterion standard deviations of the normal
+distribution used by G-TOPSIS normalization (NULL for classical TOPSIS)}
 
 \item{\code{closeness}}{closeness measure (C) of the alternatives}
 
@@ -111,7 +144,7 @@ rank based on closeness}
 Public constructor for TOPSIS object. Performas validation of input
  parameters and uses them to compute the model.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{topsis$new(pm, w, minmax = "max")}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{topsis$new(pm, w, minmax = "max", method = "classic")}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -127,6 +160,15 @@ named.}
 \item{\code{minmax}}{criteria MinMax Vector containing the preference direction
 on each of the criteria. "min" (resp."max") indicates that the
 criterion has to be minimized (maximized). Default value: max}
+
+\item{\code{method}}{to switch for normalization step, allows values of "classic" for
+classical TOPSIS vector normalization, or "gaussian" for
+Gaussian-TOPSIS normalization}
+
+\item{\code{gaussian}}{logical switch of the normalization approach. FALSE
+(default) uses classical vector normalization, TRUE uses the Gaussian
+cumulative normal distribution normalization of G-TOPSIS, with mean and
+standard deviation estimated per criterion from \code{pm}.}
 }
 \if{html}{\out{</div>}}
 }
@@ -154,6 +196,8 @@ PM <- t(PM)
 minmax <- 'max'
 w <- c(0.4, 0.4, 0.1, 0.2)
 result <- topsis$new(PM, w, minmax)
+# G-TOPSIS variant with Gaussian normalization
+result_g <- topsis$new(PM, w, minmax)
 }
 \if{html}{\out{</div>}}
 

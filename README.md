@@ -57,7 +57,7 @@ implemented MCDA methods:
 - SPOTIS
 - sPROBID (WIP - not validated)
 - TODIM
-- TOPSIS (normal and fuzzy)
+- TOPSIS (classical TOPSIS and Gaussian-TOPSIS (both via topsis class) and fuzzy-topsis)
 - VIKOR (normal and fuzzy)
 - WASPAS
 - WISP (and S-WIPS)
