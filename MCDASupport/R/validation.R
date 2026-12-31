@@ -328,6 +328,60 @@ validation_env$validate_pm_grey <- function(pm, minmax = NULL) {
   }
 }
 
+#' Validate performance matrix specified using intuitionistic fuzzy numbers
+#'
+#' @description
+#' IFS performance matrix is a numeric 3D array of dimension
+#' \code{alternatives x criteria x 2}, where the third dimension stores the
+#' membership (\code{u}) and non-membership (\code{v}) degrees of each
+#' intuitionistic fuzzy number. Both degrees must lie in \code{[0, 1]} and
+#' satisfy \code{u + v <= 1} so that the hesitation degree
+#' \code{pi = 1 - u - v} is non-negative. At least two alternatives and two
+#' criteria are required, and both dimensions must be named.
+#'
+#' @name validation$validate_pm_ifs
+#' @param pm IFS performance matrix (3D numeric array)
+#'
+#' @examples
+#' pm <- array(c(0.8, 0.5, 0.1, 0.3, 0.6, 0.4, 0.2, 0.7),
+#'             dim = c(2, 2, 2),
+#'             dimnames = list(c("A1", "A2"), c("C1", "C2"),
+#'                             c("u", "v")))
+#' validation$validate_pm_ifs(pm)
+validation_env$validate_pm_ifs <- function(pm) {
+  if (!is.array(pm) || length(dim(pm)) != 3 || dim(pm)[3] != 2) {
+    stop("IFS performance matrix must be a 3D numeric array of dimension (alternatives x criteria x 2)")
+  }
+  if (dim(pm)[1] < 2 || dim(pm)[2] < 2) {
+    stop("less than 2 criteria or 2 alternatives")
+  }
+  if (!is.numeric(pm) || any(!is.finite(pm))) {
+    stop("Only finite numeric values in IFS performance matrix expected")
+  }
+  dn <- dimnames(pm)
+  if (is.null(dn) || is.null(dn[[1]]) || is.null(dn[[2]])) {
+    stop("IFS performance matrix must have named alternatives (rows) and criteria (columns)")
+  }
+  u <- pm[, , 1]
+  v <- pm[, , 2]
+  bad_range <- which(u < 0 | u > 1 | v < 0 | v > 1, arr.ind = TRUE)
+  if (nrow(bad_range) > 0) {
+    i <- bad_range[1, 1]
+    j <- bad_range[1, 2]
+    stop(paste0("Alternative '", dn[[1]][i], "', criterion '", dn[[2]][j],
+                "' has membership/non-membership degree outside [0, 1] (u = ",
+                u[i, j], ", v = ", v[i, j], ")"))
+  }
+  bad_sum <- which(u + v > 1 + 1e-12, arr.ind = TRUE)
+  if (nrow(bad_sum) > 0) {
+    i <- bad_sum[1, 1]
+    j <- bad_sum[1, 2]
+    stop(paste0("Alternative '", dn[[1]][i], "', criterion '", dn[[2]][j],
+                "' has u + v = ", u[i, j] + v[i, j],
+                " > 1; hesitation degree must be non-negative"))
+  }
+}
+
 #' Validate consistency of performance matrix specified using fuzzy numbers
 #'
 #' @name validation$validate_pm_fuzzy
